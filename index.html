@@ -1091,14 +1091,14 @@ resetForm();loadDraft();fillSettings();renderNow();{let h="";try{h=location.hash
  let first={products:1,orders:1,settings:1};
  const onErr=e=>{clearTimeout(timer);if(e&&e.code==="permission-denied")return denied();sy.textContent="Chưa kết nối máy chủ, đang lưu trên máy này"};
  first.expenses=1;
- for(const kind of["products","orders","expenses"])db.collection(`shop/main/${kind}`).onSnapshot(snap=>{
+ for(const kind of["products","orders","expenses"])db.collection(`shop/main/${kind}`).onSnapshot({includeMetadataChanges:true},snap=>{
   const remote=snap.docs.map(d=>d.data());
   if(first[kind]&&!snap.metadata.fromCache){first[kind]=0;if(kind!=="expenses")seen();
    const ids=new Set(remote.map(x=>x.id));const pending=S[kind].filter(x=>!ids.has(x.id));
    S[kind]=remote.concat(pending);pending.forEach(x=>db.doc(`shop/main/${kind}/${x.id}`).set(x).catch(()=>{}));
   }else S[kind]=remote.length||!first[kind]?remote:S[kind];
   local.save();render()},onErr);
- db.doc("shop/main").onSnapshot(d=>{if(d.exists&&d.data().settings){S.settings={...S.settings,...d.data().settings};fillSettings();local.save();render()}
+ db.doc("shop/main").onSnapshot({includeMetadataChanges:true},d=>{if(d.exists&&d.data().settings){S.settings={...S.settings,...d.data().settings};fillSettings();local.save();render()}
   if(first.settings&&!d.metadata.fromCache){first.settings=0;seen()}},onErr);
 })();
 }
