@@ -1073,10 +1073,16 @@ resetForm();loadDraft();fillSettings();renderNow();{let h="";try{h=location.hash
  try{fdb.settings({ignoreUndefinedProperties:true,merge:true})}catch{}
  try{await fdb.enablePersistence({synchronizeTabs:true})}catch{}
  const signIn=async()=>{const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:"select_account"});
-  try{await auth.signInWithPopup(pv)}catch(e){if(e&&/popup|cancelled|operation-not-supported/i.test(e.code||""))return auth.signInWithRedirect(pv);gm.textContent="Chưa đăng nhập được: "+((e&&e.message)||e)}};
+  gm.textContent="Đang mở cửa sổ đăng nhập Google…";
+  try{await auth.signInWithPopup(pv)}catch(e){const c=(e&&e.code)||"";
+   if(/popup-blocked|operation-not-supported/.test(c))return auth.signInWithRedirect(pv);
+   showErr(e)}};
+ const showErr=e=>{const c=(e&&e.code)||"";const m={"auth/popup-closed-by-user":"Cửa sổ đăng nhập bị đóng trước khi chọn tài khoản. Bấm lại nút bên dưới nhé.","auth/cancelled-popup-request":"Bấm lại nút đăng nhập nhé.","auth/unauthorized-domain":"Tên miền này chưa được thêm vào Firebase (Authentication › Cài đặt › Miền được ủy quyền).","auth/operation-not-allowed":"Chưa bật đăng nhập Google trong Firebase (Authentication › Phương thức đăng nhập).","auth/network-request-failed":"Lỗi mạng, kiểm tra kết nối rồi thử lại.","auth/internal-error":"Trình duyệt chặn cửa sổ đăng nhập. Thử cho phép cửa sổ bật lên (popup) hoặc mở bằng Chrome."};
+  gm.innerHTML=(m[c]||"Chưa đăng nhập được.")+"<br><small style='opacity:.7'>Mã lỗi: "+esc(c||String((e&&e.message)||e))+"</small>";$("#gIn").hidden=false};
+ auth.getRedirectResult().catch(showErr);
  $("#gIn").onclick=signIn;$("#gOut").onclick=()=>auth.signOut();
  window.fbSignOut=()=>auth.signOut().then(()=>location.reload());
- const user=await new Promise(ok=>{const un=auth.onAuthStateChanged(u=>{if(u){un();ok(u)}else{gm.textContent="Đăng nhập bằng Gmail đã được cấp quyền để dùng web.";$("#gIn").hidden=false;$("#gOut").hidden=true}})});
+ const user=await new Promise(ok=>{const un=auth.onAuthStateChanged(u=>{if(u){un();ok(u)}else{if(!/Mã lỗi/.test(gm.innerHTML))gm.textContent="Đăng nhập bằng Gmail đã được cấp quyền để dùng web.";$("#gIn").hidden=false;$("#gOut").hidden=true}})});
  g.hidden=true;$("#whoami")&&($("#whoami").textContent=user.email);
  const denied=()=>{g.hidden=false;gm.innerHTML=`Tài khoản <b>${esc(user.email)}</b> chưa được cấp quyền.<br>Thêm email này vào phần Rules của Firestore rồi tải lại trang.`;$("#gIn").hidden=true;$("#gOut").hidden=false;S.db=null};
  const db={doc:p=>fdb.doc(p),collection:p=>fdb.collection(p)};
